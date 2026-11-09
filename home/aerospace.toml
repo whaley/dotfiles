@@ -11,7 +11,8 @@ config-version = 2
 start-at-login = true
 after-login-command = []
 after-startup-command = [
-    'exec-and-forget borders active_color="glow(0xFFFFFFFF)" order="above"  width=4 style="uniform"'
+    'exec-and-forget borders active_color=0xFFFFFFFF inactive_color=0xFF000000 order="above"  width=15 style="square"',
+    'layout h_tiles'
 ]
 
 # Normalizations. See: https://nikitabobko.github.io/AeroSpace/guide#normalization
@@ -23,17 +24,20 @@ default-root-container-layout = 'tiles'
 default-root-container-orientation = 'auto'
 
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
+
+# Bring sticky windows (toggled in floating mode) along to the new workspace, if it's on the main monitor
+exec-on-workspace-change = ['/bin/bash', '-c', 'aerospace_move_stickies.sh']
 # don't move on focus change, this messes with multiple monitors and switching workspaces quickly
 # on-focus-changed = ['move-mouse window-lazy-center']
 
 automatically-unhide-macos-hidden-apps = false
 
 # Workspace Setup
-persistent-workspaces = ['Chat', 'Main', 'Organize']
-[workspace-to-monitor-force-assignment]
-    Main      = 'main'
-    Organize  = 'secondary'
-    Chat      = 'secondary'
+persistent-workspaces = ['Main']
+# [workspace-to-monitor-force-assignment]
+#     Main      = 'main'
+#     Organize  = 'secondary'
+#     Chat      = 'secondary'
 
 # Setup environmental variables
 [exec]
@@ -55,23 +59,27 @@ preset = 'qwerty'
 #                 See: https://nikitabobko.github.io/AeroSpace/guide#assign-workspaces-to-monitors
 # Kept just wide enough to fit the borders width (set in the borders commands)
 [gaps.inner]
-horizontal    = 2
-vertical      = 2
+horizontal    = 15
+vertical      = 15
 [gaps.outer]
-left          = 2
-right         = 2
-bottom        = 2
-top           = 2
+left          = 15
+right         = 15
+bottom        = 15
+top           = 15
 
 
 [mode.main.binding]
-
 # See: https://nikitabobko.github.io/AeroSpace/commands#layout
 ctrl-alt-shift-comma        = 'layout floating tiling' #toggle floating / tiling for a single window
-ctrl-alt-shift-period       = 'layout accordion horizontal vertical'
-ctrl-alt-shift-slash        = 'layout tiles horizontal vertical'
 
-ctrl-alt-shift-f            = 'fullscreen' #toggle fullscreen for a window
+# See: https://nikitabobko.github.io/AeroSpace/commands#fullscreen
+ctrl-alt-shift-z            = 'fullscreen'  #toggle aerospace (not macOS native) fullscreen
+
+# Show the apps open on the focused workspace in a notification, each listed once.  Floating windows are marked with (F).
+ctrl-alt-shift-slash        = '''exec-and-forget ws=$(aerospace list-workspaces --focused)
+apps=$(aerospace list-windows --workspace focused --format '%{window-layout}|%{app-name}' | awk -F'|' '{ app = $0; sub(/^[^|]*\|/, "", app); if ($1 == "floating") app = app " (F)"; if (!seen[app]++) print app }' | paste -sd ',' - | sed 's/,/, /g')
+terminal-notifier -title "Workspace: $ws" -message "${apps:-None}"
+'''
 
 # See: https://nikitabobko.github.io/AeroSpace/commands#flatten-workspace-tree
 cmd-ctrl-alt-shift-esc      = 'flatten-workspace-tree' #reset layout
@@ -94,21 +102,24 @@ sleep 0.2
 # Close window in an aerospace aware way; same as minimize above, but for closing a window
 ctrl-alt-shift-w = '''exec-and-forget
 currentWorkspace=$(aerospace list-workspaces --focused)
-aerospace close
+aerospace close --quit-if-last-window
 sleep 0.2
 [ "$(aerospace list-workspaces --focused)" = "$currentWorkspace" ] || aerospace workspace "$currentWorkspace"
 '''
 
 # Navigation and moving windows
-ctrl-alt-shift-j                = 'focus left'
-ctrl-alt-shift-k                = 'focus down'
-ctrl-alt-shift-i                = 'focus up'
-ctrl-alt-shift-l                = 'focus right'
+ctrl-alt-shift-j                = 'focus --ignore-floating left'
+ctrl-alt-shift-k                = 'focus --ignore-floating down'
+ctrl-alt-shift-i                = 'focus --ignore-floating up'
+ctrl-alt-shift-l                = 'focus --ignore-floating right'
 
-ctrl-alt-shift-left             = 'swap left'
-ctrl-alt-shift-down             = 'swap down'
-ctrl-alt-shift-up               = 'swap up'
-ctrl-alt-shift-right            = 'swap right'
+# Cycle through the tiled windows on this workspace.  Works even when a floating window is focused.
+ctrl-alt-shift-enter            = 'exec-and-forget aerospace_cycle_tiled.sh next'
+
+ctrl-alt-shift-up               = 'exec-and-forget aerospace_cycle_floating.sh next'
+ctrl-alt-shift-down             = 'exec-and-forget aerospace_cycle_floating.sh prev'
+ctrl-alt-shift-right            = 'exec-and-forget aerospace_cycle_floating.sh next'
+ctrl-alt-shift-left             = 'exec-and-forget aerospace_cycle_floating.sh prev'
 
 cmd-ctrl-alt-shift-j            = 'move left'
 cmd-ctrl-alt-shift-k            = 'move down'
@@ -127,23 +138,27 @@ ctrl-alt-shift-cmd-minus        = 'resize smart-opposite -100'
 ctrl-alt-shift-cmd-equal        = 'resize smart-opposite +100'
 
 # Workspaces
-ctrl-alt-shift-tab              = 'workspace-back-and-forth'
+ctrl-alt-shift-tab              = 'focus-back-and-forth || workspace-back-and-forth'
+cmd-ctrl-alt-shift-tab          = 'workspace-back-and-forth'
 ctrl-alt-shift-n                = 'workspace next --wrap-around'
 ctrl-alt-shift-p                = 'workspace prev --wrap-around'
 cmd-ctrl-alt-shift-n            = 'move-node-to-workspace next --wrap-around --focus-follows-window'
 cmd-ctrl-alt-shift-p            = 'move-node-to-workspace prev --wrap-around --focus-follows-window'
 
-# Monitors
-ctrl-alt-shift-m                = 'focus-monitor next --wrap-around'
-cmd-ctrl-alt-shift-m            = 'move-node-to-monitor next --wrap-around --focus-follows-window'
-cmd-ctrl-alt-shift-backslash    = 'move-workspace-to-monitor next --wrap-around'
-
+# Floating windows
+# Bring every floating window on this workspace to the front
+cmd-ctrl-alt-shift-f            = 'exec-and-forget aerospace_cycle_floating.sh all'
+# Raise the tiled windows back over the floating ones, keeping focus where it is if it's on a tiled window
+ctrl-alt-shift-f                = 'exec-and-forget aerospace_floating_mode.sh exit'
+# Toggle whether the focused window is sticky (follows you between workspaces on the main monitor)
+ctrl-alt-shift-s                = '''exec-and-forget aerospace_toggle_sticky.sh --notify "$(aerospace list-windows --focused --format '%{window-id}')"'''
 
 # Switch Modes
 # See: https://nikitabobko.github.io/AeroSpace/commands#mode
 ctrl-alt-shift-o                = 'mode open'
-ctrl-alt-shift-u                = 'mode util'
 ctrl-alt-shift-b                = 'mode borders'
+ctrl-alt-shift-r                = 'mode resize'
+ctrl-alt-shift-u                = 'mode util'
 
 
 
@@ -203,7 +218,7 @@ if [ -n "$kitty_pid" ]; then
     done
     # kitty may open the window on its previous key window's workspace, so pull it back
     # to the workspace we started on before focusing it
-    [ -n "$new_id" ] && aerospace move-node-to-workspace --focus-follows-window --window-id "$new_id""$current_workspace"
+    [ -n "$new_id" ] && aerospace move-node-to-workspace --focus-follows-window --window-id "$new_id" "$current_workspace"
 else
     open -a kitty
 fi
@@ -258,7 +273,7 @@ m = ['exec-and-forget aerospace_open_or_move_to_current_workspace.py "Music" --a
 d = ['exec-and-forget aerospace_open_or_move_to_current_workspace.py "Calendar" --app-path "/System/Applications/Calendar.app"', 'mode main']
 
 #Brain.fm
-b = ['exec-and-forget aerospace_open_or_move_to_current_workspace.py "Brain.fm"', 'mode main']
+n = ['exec-and-forget aerospace_open_or_move_to_current_workspace.py "Brain.fm"', 'mode main']
 
 #Obsidian
 # If Obsidian already has a window on Organize, focus it.  Otherwise let `open -a` launch
@@ -291,8 +306,25 @@ end if
 '
 ''', 'mode main']
 
-# Zen
-z = ['exec-and-forget Applications/Zen.app/Contents/MacOS/zen --new-window', 'mode main']
+#Orion
+# Using applescript with make new document results in a weird edge case bug with Aerospace.
+# Resorted to File > New Window hack instead, which requires keeping track of workspace
+b = ['''exec-and-forget current_workspace=$(aerospace list-workspaces --focused)
+if pgrep -xq Orion; then
+    # The trailing "none" keeps grep from excluding everything when Orion has no windows open.
+    known_ids=$(aerospace list-windows --monitor all --app-bundle-id com.kagi.kagimacOS --format '%{window-id}'; echo none)
+    osascript -e 'tell application "Orion" to activate' \
+        -e 'tell application "System Events" to tell process "Orion" to click menu item "New Window" of menu "File" of menu bar 1'
+    for _ in {1..50}; do
+        new_id=$(aerospace list-windows --monitor all --app-bundle-id com.kagi.kagimacOS --format '%{window-id}' | grep -vxF "$known_ids" | head -1)
+        [ -n "$new_id" ] && break
+        sleep 0.1
+    done
+    [ -n "$new_id" ] && aerospace move-node-to-workspace --focus-follows-window --window-id "$new_id" "$current_workspace"
+else
+    open -a Orion
+fi
+''', 'mode main']
 
 [mode.util.binding]
 esc = 'mode main'
@@ -327,21 +359,56 @@ down    = ['exec-and-forget aerospace_move_to_edge.py down', 'mode main']
 t = ['''exec-and-forget  aerospace_retile_windows.py''', 'mode main']
 
 
+#######################################
+# Mode: Floating Window Resizing
+#######################################
+# Disabled for now: floating windows are handled from main mode instead
+[mode.resize.binding]
+esc = 'mode main'
+
+# Note: just use the mouse/trackpad you dolt
+# # Move by 100px
+j                       = 'exec-and-forget aerospace_adjust_floating.sh -100 0 0 0'
+k                       = 'exec-and-forget aerospace_adjust_floating.sh 0 100 0 0'
+i                       = 'exec-and-forget aerospace_adjust_floating.sh 0 -100 0 0'
+l                       = 'exec-and-forget aerospace_adjust_floating.sh 100 0 0 0'
+
+# Grow 100px in a direction (that edge moves out, the opposite edge stays put)
+ctrl-alt-shift-j        = 'exec-and-forget aerospace_adjust_floating.sh -100 0 100 0'
+ctrl-alt-shift-k        = 'exec-and-forget aerospace_adjust_floating.sh 0 0 0 100'
+ctrl-alt-shift-i        = 'exec-and-forget aerospace_adjust_floating.sh 0 -100 0 100'
+ctrl-alt-shift-l        = 'exec-and-forget aerospace_adjust_floating.sh 0 0 100 0'
+
+# Shrink 100px to a direction, That edge stays put. The opposite edge moves in.
+# e.g. left shrinks the right edge
+cmd-ctrl-alt-shift-j    = 'exec-and-forget aerospace_adjust_floating.sh 0 0 -100 0'
+cmd-ctrl-alt-shift-k    = 'exec-and-forget aerospace_adjust_floating.sh 0 100 0 -100'
+cmd-ctrl-alt-shift-i    = 'exec-and-forget aerospace_adjust_floating.sh 0 0 0 -100'
+cmd-ctrl-alt-shift-l    = 'exec-and-forget aerospace_adjust_floating.sh 100 0 -100 0'
+
+# Grow / shrink every edge by 25px
+equal                   = 'exec-and-forget aerospace_adjust_floating.sh -25 -25 50 50'
+minus                   = 'exec-and-forget aerospace_adjust_floating.sh 25 25 -50 -50'
+
+
+#######################################
+# Mode: Janky borders!
+#######################################
 [mode.borders.binding]
 # red/pink
-r = ['exec-and-forget borders active_color="glow(0xFFFF69B4)" order="above" width=4 style="uniform"', 'mode main']
+r = ['exec-and-forget borders active_color=0xFFFF69B4 inactive_color=0xFF000000 order="above" width=15 style="square"', 'mode main']
 # green
-g = ['exec-and-forget borders active_color="glow(0xFFADFF2F)" order="above" width=4 style="uniform"', 'mode main']
+g = ['exec-and-forget borders active_color=0xFFADFF2F inactive_color=0xFF000000 order="above" width=15 style="square"', 'mode main']
 # blue
-b = ['exec-and-forget borders active_color="glow(0xFF87CEFA)" order="above" width=4 style="uniform"', 'mode main']
+b = ['exec-and-forget borders active_color=0xFF87CEFA inactive_color=0xFF000000 order="above" width=15 style="square"', 'mode main']
 # purple
-p = ['exec-and-forget borders active_color="glow(0xFFB069DB)" order="above" width=4 style="uniform"', 'mode main']
+p = ['exec-and-forget borders active_color=0xFFB069DB inactive_color=0xFF000000 order="above" width=15 style="square"', 'mode main']
 # yellow
-y = ['exec-and-forget borders active_color="glow(0xFFFBEC5D)" order="above" width=4 style="uniform"',  'mode main']
+y = ['exec-and-forget borders active_color=0xFFFBEC5D inactive_color=0xFF000000 order="above" width=15 style="square"', 'mode main']
 # orange
-o = ['exec-and-forget borders active_color="glow(0xFFFFE4B5)" order="above" width=4 style="uniform"', 'mode main']
+o = ['exec-and-forget borders active_color=0xFFFFE4B5 inactive_color=0xFF000000 order="above" width=15 style="square"', 'mode main']
 # white
-w = ['exec-and-forget borders active_color="glow(0xFFFFFFFF)" order="above" width=4 style="uniform"', 'mode main']
+w = ['exec-and-forget borders active_color=0xFFFFFFFF inactive_color=0xFF000000 order="above" width=15 style="square"', 'mode main']
 
 # no borders
 k = ['exec-and-forget killall borders', 'mode main']
@@ -352,38 +419,7 @@ esc = 'mode main'
 # On-window-detected callbacks
 ###############################################################################
 
-# Chat workspace
-
-# WeeChat runs in a kitty window, so match on the window title (regex is case insensitive)
+# Fix Orion
 [[on-window-detected]]
-    if.window-title-regex-substring = '^weechat$'
-    run = ['move-node-to-workspace --focus-follows-window Chat']
-[[on-window-detected]]
-    if.app-id = 'com.tinyspeck.slackmacgap'
-    run = ['move-node-to-workspace --focus-follows-window Chat']
-[[on-window-detected]]
-    if.app-id = 'com.hnc.Discord'
-    run = ['move-node-to-workspace --focus-follows-window Chat']
-[[on-window-detected]]
-    if.app-id = 'com.apple.MobileSMS'
-    run = ['move-node-to-workspace --focus-follows-window Chat']
-
-# Organize workspace
-[[on-window-detected]]
-    if.app-id = 'com.omnigroup.OmniFocus4'
-    run = ['move-node-to-workspace --focus-follows-window Organize']
-[[on-window-detected]]
-    if.app-id = 'md.obsidian'
-    run = ['move-node-to-workspace --focus-follows-window Organize']
-[[on-window-detected]]
-    if.app-id = 'net.publicspace.dist.vitaminr4'
-    run = ['move-node-to-workspace --focus-follows-window Organize']
-[[on-window-detected]]
-    if.app-name-regex-substring = '^skylight$'
-    run = ['move-node-to-workspace --focus-follows-window Organize']
-
-# Floating windows
-[[on-window-detected]]
-    if.app-id = 'com.anthropic.claudefordesktop'
-    run = ['layout floating']
-
+    if.app-id = 'com.kagi.kagimacOS'
+    run = [] # Empty run block with no callbacks seems to work with phantom windows
