@@ -199,53 +199,11 @@ end if
 '
 ''', 'mode main']
 
-# Open a new Kitty OS Window.  Kitty needs allow_remote_control socket_only in its config.
-# If kitty is already running, ask it for another OS window over its remote control
-# socket.  If it isn't, launch it through LaunchServices (so macOS still keeps a single
-# kitty instance) and just take the window it opens on its own.
-k = ['''exec-and-forget kitty_pid=$(pgrep -x kitty | head -1)
-if [ -n "$kitty_pid" ]; then
-    current_workspace=$(aerospace list-workspaces --focused)
-    # kitty often hands focus back to its previous key window right after creating the
-    # new one, so find the new window and focus it explicitly.  The trailing "none"
-    # keeps grep from excluding everything when kitty has no windows open.
-    known_ids=$(aerospace list-windows --monitor all --pid "$kitty_pid" --format '%{window-id}'; echo none)
-    kitten @ --to "unix:/tmp/kitty-socket-$kitty_pid" launch --type os-window
-    for _ in {1..50}; do
-        new_id=$(aerospace list-windows --monitor all --pid "$kitty_pid" --format '%{window-id}' | grep -vxF "$known_ids" | head -1)
-        [ -n "$new_id" ] && break
-        sleep 0.1
-    done
-    # kitty may open the window on its previous key window's workspace, so pull it back
-    # to the workspace we started on before focusing it
-    [ -n "$new_id" ] && aerospace move-node-to-workspace --focus-follows-window --window-id "$new_id" "$current_workspace"
-else
-    open -a kitty
-fi
-''', 'mode main']
+# Open a new Kitty OS Window on the current workspace
+k = ['exec-and-forget kitty_open.sh', 'mode main']
 
-# Open a new Kitty OS Window and connect it to weechat on screen on my remote host.
-# If a weechat window is already open, pull it onto the current workspace and focus it.
-w = ['''exec-and-forget kitty_pid=$(pgrep -x kitty | head -1)
-if [ -n "$kitty_pid" ]; then
-    weechat_window=$(aerospace list-windows --monitor all --pid "$kitty_pid" --format '%{window-id}|%{workspace}|%{window-title}' | awk -F'|' '$3 == "weechat" { print $1, $2; exit }')
-    if [ -n "$weechat_window" ]; then
-        weechat_id=${weechat_window%% *}
-        weechat_workspace=${weechat_window#* }
-        current_workspace=$(aerospace list-workspaces --focused)
-        aerospace focus --window-id "$weechat_id"
-    else
-        kitten @ --to "unix:/tmp/kitty-socket-$kitty_pid" launch --type os-window --os-window-title weechat mosh prisoner.morninghacks.com -- screen -raAd weechat
-    fi
-else
-    # launch kitty untitled and title just this window over remote control instead
-    # using --title
-    open -a kitty --args mosh prisoner.morninghacks.com -- screen -raAd weechat
-    sleep 2
-    kitty_pid=$(pgrep -x kitty | head -1)
-    kitten @ --to "unix:/tmp/kitty-socket-$kitty_pid" set-window-title weechat
-fi
-''', 'mode main']
+# Focus the kitty window running weechat, or open a new one running weechat if there isn't one
+w = ['exec-and-forget kitty_open.sh weechat', 'mode main']
 
 
 
