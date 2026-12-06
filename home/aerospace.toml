@@ -11,7 +11,7 @@ config-version = 2
 start-at-login = true
 after-login-command = []
 after-startup-command = [
-    'exec-and-forget borders active_color=0xFFFFFFFF inactive_color=0xFF000000 order="above"  width=15 style="square"',
+    'exec-and-forget borders active_color=0xFFFFFFFF inactive_color=0xFF000000 order="above"  width=30 style="square"',
     'layout h_tiles'
 ]
 
@@ -357,19 +357,19 @@ minus                   = 'exec-and-forget aerospace_adjust_floating.sh 25 25 -5
 #######################################
 [mode.borders.binding]
 # red/pink
-r = ['exec-and-forget borders active_color=0xFFFF69B4 inactive_color=0xFF000000 order="above" width=15 style="square"', 'mode main']
+r = ['exec-and-forget borders active_color=0xFFFF69B4 inactive_color=0xFF000000 order="above" width=30 style="square"', 'mode main']
 # green
-g = ['exec-and-forget borders active_color=0xFFADFF2F inactive_color=0xFF000000 order="above" width=15 style="square"', 'mode main']
+g = ['exec-and-forget borders active_color=0xFFADFF2F inactive_color=0xFF000000 order="above" width=30 style="square"', 'mode main']
 # blue
-b = ['exec-and-forget borders active_color=0xFF87CEFA inactive_color=0xFF000000 order="above" width=15 style="square"', 'mode main']
+b = ['exec-and-forget borders active_color=0xFF87CEFA inactive_color=0xFF000000 order="above" width=30 style="square"', 'mode main']
 # purple
-p = ['exec-and-forget borders active_color=0xFFB069DB inactive_color=0xFF000000 order="above" width=15 style="square"', 'mode main']
+p = ['exec-and-forget borders active_color=0xFFB069DB inactive_color=0xFF000000 order="above" width=30 style="square"', 'mode main']
 # yellow
-y = ['exec-and-forget borders active_color=0xFFFBEC5D inactive_color=0xFF000000 order="above" width=15 style="square"', 'mode main']
+y = ['exec-and-forget borders active_color=0xFFFBEC5D inactive_color=0xFF000000 order="above" width=30 style="square"', 'mode main']
 # orange
-o = ['exec-and-forget borders active_color=0xFFFFE4B5 inactive_color=0xFF000000 order="above" width=15 style="square"', 'mode main']
+o = ['exec-and-forget borders active_color=0xFFFFE4B5 inactive_color=0xFF000000 order="above" width=30 style="square"', 'mode main']
 # white
-w = ['exec-and-forget borders active_color=0xFFFFFFFF inactive_color=0xFF000000 order="above" width=15 style="square"', 'mode main']
+w = ['exec-and-forget borders active_color=0xFFFFFFFF inactive_color=0xFF000000 order="above" width=30 style="square"', 'mode main']
 
 # no borders
 k = ['exec-and-forget killall borders', 'mode main']
