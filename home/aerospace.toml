@@ -107,7 +107,7 @@ sleep 0.2
 [ "$(aerospace list-workspaces --focused)" = "$currentWorkspace" ] || aerospace workspace "$currentWorkspace"
 '''
 
-# Navigation and moving windows
+# Switch to tiled windows only on this workspace, does not work with floating windows in focus
 ctrl-alt-shift-j                = 'focus --ignore-floating left'
 ctrl-alt-shift-k                = 'focus --ignore-floating down'
 ctrl-alt-shift-i                = 'focus --ignore-floating up'
@@ -116,22 +116,23 @@ ctrl-alt-shift-l                = 'focus --ignore-floating right'
 # Cycle through the tiled windows on this workspace.  Works even when a floating window is focused.
 ctrl-alt-shift-enter            = 'exec-and-forget aerospace_cycle_tiled.sh next'
 
-ctrl-alt-shift-up               = 'exec-and-forget aerospace_cycle_floating.sh next'
-ctrl-alt-shift-down             = 'exec-and-forget aerospace_cycle_floating.sh prev'
-ctrl-alt-shift-right            = 'exec-and-forget aerospace_cycle_floating.sh next'
-ctrl-alt-shift-left             = 'exec-and-forget aerospace_cycle_floating.sh prev'
+# Cycle through the floating windows on this workspace.  Works even when a tiled window is focused.
+cmd-ctrl-alt-shift-j            = 'exec-and-forget aerospace_cycle_floating.sh next'
+cmd-ctrl-alt-shift-k            = 'exec-and-forget aerospace_cycle_floating.sh prev'
+cmd-ctrl-alt-shift-i            = 'exec-and-forget aerospace_cycle_floating.sh next'
+cmd-ctrl-alt-shift-l            = 'exec-and-forget aerospace_cycle_floating.sh prev'
 
-cmd-ctrl-alt-shift-j            = 'move left'
-cmd-ctrl-alt-shift-k            = 'move down'
-cmd-ctrl-alt-shift-i            = 'move up'
-cmd-ctrl-alt-shift-l            = 'move right'
+ctrl-alt-shift-left             = 'move left'
+ctrl-alt-shift-down             = 'move down'
+ctrl-alt-shift-up               = 'move up'
+ctrl-alt-shift-right            = 'move right'
 
 cmd-ctrl-alt-shift-left         = 'join-with left'
 cmd-ctrl-alt-shift-down         = 'join-with down'
 cmd-ctrl-alt-shift-up           = 'join-with up'
 cmd-ctrl-alt-shift-right        = 'join-with right'
 
-# Resize windows
+# Resize tiled windows
 ctrl-alt-shift-minus            = 'resize smart          -100'
 ctrl-alt-shift-equal            = 'resize smart          +100'
 ctrl-alt-shift-cmd-minus        = 'resize smart-opposite -100'
@@ -146,11 +147,13 @@ cmd-ctrl-alt-shift-n            = 'move-node-to-workspace next --wrap-around --f
 cmd-ctrl-alt-shift-p            = 'move-node-to-workspace prev --wrap-around --focus-follows-window'
 
 # Floating windows
-# Bring every floating window on this workspace to the front
-cmd-ctrl-alt-shift-f            = 'exec-and-forget aerospace_cycle_floating.sh all'
 # Raise the tiled windows back over the floating ones, keeping focus where it is if it's on a tiled window
 ctrl-alt-shift-f                = 'exec-and-forget aerospace_floating_mode.sh exit'
+# Bring every floating window on this workspace to the front
+cmd-ctrl-alt-shift-f            = 'exec-and-forget aerospace_cycle_floating.sh all'
+
 # Toggle whether the focused window is sticky (follows you between workspaces on the main monitor)
+# Does not require a window to be floating, but unwanted resizes happen if window is tiled
 ctrl-alt-shift-s                = '''exec-and-forget aerospace_toggle_sticky.sh --notify "$(aerospace list-windows --focused --format '%{window-id}')"'''
 
 # Switch Modes
