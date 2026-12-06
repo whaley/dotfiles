@@ -63,7 +63,7 @@ COMPLETION_WAITING_DOTS="true"
 # Custom plugins may be added to ~/.oh-my-zsh/custom/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(bgnotify brew fzf gh git gitignore starship uv z)
+plugins=(bgnotify brew fzf gh git gitignore sdk starship uv z)
 
 # User configuration
 
@@ -110,6 +110,6 @@ alias dateutc="date -u +'%Y-%m-%dT%H:%M:%SZ'"
 alias loadavg="uptime | cut -d':' -f4- | sed s/,//g"
 alias wget="curl -O -J -L" #don't assume that wget exists, mimic behavior with curl
 
-
-#iterm2 shell integration
-source ~/.iterm2_shell_integration.zsh
+#sdk from brew
+export SDKMAN_DIR=$(brew --prefix sdkman-cli)/libexec
+[[ -s "${SDKMAN_DIR}/bin/sdkman-init.sh" ]] && source "${SDKMAN_DIR}/bin/sdkman-init.sh"

@@ -1,6 +1,7 @@
 tap "felixkratz/formulae"
 tap "nikitabobko/tap", trusted: true
 tap "pakerwreah/calendr"
+tap "sdkman/tap"
 brew "ada-url"
 brew "bash"
 brew "bat"
@@ -30,6 +31,7 @@ brew "rbenv"
 brew "readline"
 brew "ripgrep"
 brew "rustup"
+brew "sdkman/tap/sdkman-cli", trusted: true
 brew "shellcheck"
 brew "simdjson"
 brew "speedtest-cli"
