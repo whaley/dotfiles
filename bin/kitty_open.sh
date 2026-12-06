@@ -3,7 +3,8 @@
 # Open kitty windows from AeroSpace.
 #
 #   (no argument)  Open a new kitty OS window on the current workspace.
-#   weechat        Focus the kitty window running weechat, or open one if there isn't one yet.
+#   weechat        Bring the kitty window running weechat to the current workspace and focus it,
+#                  or open one if there isn't one yet.
 #
 # This talks to kitty over its remote control socket, so kitty needs allow_remote_control
 # socket-only and listen_on unix:/tmp/kitty-socket in its config (kitty appends -<pid> to the
@@ -28,11 +29,18 @@ kitty() {
     kitten @ --to "unix:/tmp/kitty-socket-$kitty_pid" "$@"
 }
 
+# Captured up front, since opening or focusing a kitty window can switch workspaces.
+current_workspace=$(aerospace list-workspaces --focused)
+
+# Move the window with the given AeroSpace window id to the workspace we started on and focus it.
+bring_here() {
+    aerospace move-node-to-workspace --focus-follows-window --window-id "$1" "$current_workspace"
+}
+
 # Open a new kitty OS window on the current workspace and focus it.  Arguments are passed on to
 # kitty's launch command, e.g. --title and the program to run.
 open_window() {
-    local current_workspace known_ids new_id=""
-    current_workspace=$(aerospace list-workspaces --focused)
+    local known_ids new_id=""
     # kitty often hands focus back to its previous key window right after creating the new one,
     # so find the new window and focus it explicitly.  The trailing "none" keeps grep from
     # excluding everything when kitty has no windows open.
@@ -45,7 +53,7 @@ open_window() {
     done
     # kitty may open the window on its previous key window's workspace, so pull it back to the
     # workspace we started on before focusing it
-    [ -n "$new_id" ] && aerospace move-node-to-workspace --focus-follows-window --window-id "$new_id" "$current_workspace"
+    [ -n "$new_id" ] && bring_here "$new_id"
 }
 
 case "$what" in
@@ -69,8 +77,16 @@ case "$what" in
             echo "Timed out waiting for kitty to start" >&2
             exit 1
         fi
-        # focus-window fails when nothing matches, in which case open a new weechat window
-        kitty focus-window --match "$weechat_match" 2>/dev/null || open_window --title "$weechat_title" weechat
+        # kitty's platform_window_id for an OS window is the same id AeroSpace uses.  ls fails when
+        # nothing matches, in which case open a new weechat window.
+        weechat_id=$(kitty ls --match "$weechat_match" 2>/dev/null | jq -r '.[0].platform_window_id // empty' || true)
+        if [ -n "$weechat_id" ]; then
+            bring_here "$weechat_id"
+            # also selects weechat's tab, should it share the OS window with others
+            kitty focus-window --match "$weechat_match"
+        else
+            open_window --title "$weechat_title" weechat
+        fi
         ;;
     *)
         echo "$usage" >&2
