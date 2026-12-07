@@ -81,7 +81,15 @@ case "$what" in
         # nothing matches, in which case open a new weechat window.
         weechat_id=$(kitty ls --match "$weechat_match" 2>/dev/null | jq -r '.[0].platform_window_id // empty' || true)
         if [ -n "$weechat_id" ]; then
-            bring_here "$weechat_id"
+            # A minimized window isn't on any workspace, so AeroSpace can't move it until kitty
+            # has restored it
+            if ! bring_here "$weechat_id" 2>/dev/null; then
+                kitty focus-window --match "$weechat_match"
+                for _ in {1..20}; do
+                    bring_here "$weechat_id" 2>/dev/null && break
+                    sleep 0.1
+                done
+            fi
             # also selects weechat's tab, should it share the OS window with others
             kitty focus-window --match "$weechat_match"
         else
