@@ -5,20 +5,39 @@ set -eE -o pipefail
 trap 'rc=$?; echo "Error: command failed (exit ${rc}) at line ${LINENO}: ${BASH_COMMAND}" >&2; exit ${rc}' ERR
 
 ###############################################################################
+# Parse arguments
+###############################################################################
+usage() {
+    echo "Usage: $(basename "$0") [--skip-brew]"
+    echo "  --skip-brew  Skip the Brewfile install and the sudo prompt it needs"
+}
+
+SKIP_BREW=false
+for arg in "$@"; do
+    case "$arg" in
+        --skip-brew) SKIP_BREW=true ;;
+        -h|--help)   usage; exit 0 ;;
+        *)           usage >&2; exit 1 ;;
+    esac
+done
+
+###############################################################################
 # Get sudo up front so brew casks don't stall mid-run on a password prompt
 ###############################################################################
-echo "==> Requesting sudo (some brew casks need it)"
-printf '\a'
-sudo -v
+if [ "$SKIP_BREW" = false ]; then
+    echo "==> Requesting sudo (some brew casks need it)"
+    printf '\a'
+    sudo -v
 
-# Keep the sudo timestamp fresh until this script exits
-while true; do
-    sudo -n true || exit
-    sleep 60
-    kill -0 "$$" 2> /dev/null || exit
-done &
-SUDO_KEEPALIVE_PID=$!
-trap 'kill "${SUDO_KEEPALIVE_PID}" 2> /dev/null' EXIT
+    # Keep the sudo timestamp fresh until this script exits
+    while true; do
+        sudo -n true || exit
+        sleep 60
+        kill -0 "$$" 2> /dev/null || exit
+    done &
+    SUDO_KEEPALIVE_PID=$!
+    trap 'kill "${SUDO_KEEPALIVE_PID}" 2> /dev/null' EXIT
+fi
 
 ###############################################################################
 # Base all paths from where the script exists
@@ -31,10 +50,12 @@ popd > /dev/null
 ###############################################################################
 # Install stuff from Brew
 ###############################################################################
-echo "==> Installing packages from Brewfile"
-if ! command -v brew &> /dev/null; then
+if [ "$SKIP_BREW" = true ]; then
+    echo "==> Skipping Brewfile install (--skip-brew)"
+elif ! command -v brew &> /dev/null; then
     echo "Error: brew not found on PATH."
 else
+    echo "==> Installing packages from Brewfile"
     brew bundle install --file "${SCRIPT_DIR}/Brewfile"
 fi
 
