@@ -76,10 +76,7 @@ ctrl-alt-shift-comma        = 'layout floating tiling' #toggle floating / tiling
 ctrl-alt-shift-z            = 'fullscreen'  #toggle aerospace (not macOS native) fullscreen
 
 # Show the apps open on the focused workspace in a notification, each listed once.  Floating windows are marked with (F).
-ctrl-alt-shift-slash        = '''exec-and-forget ws=$(aerospace list-workspaces --focused)
-apps=$(aerospace list-windows --workspace focused --format '%{window-layout}|%{app-name}' | awk -F'|' '{ app = $0; sub(/^[^|]*\|/, "", app); if ($1 == "floating") app = app " (F)"; if (!seen[app]++) print app }' | paste -sd ',' - | sed 's/,/, /g')
-terminal-notifier -title "Workspace: $ws" -message "${apps:-None}"
-'''
+ctrl-alt-shift-slash        = 'exec-and-forget aerospace_list_workspace_apps.sh'
 
 # See: https://nikitabobko.github.io/AeroSpace/commands#flatten-workspace-tree
 cmd-ctrl-alt-shift-esc      = 'flatten-workspace-tree' #reset layout
@@ -116,16 +113,17 @@ ctrl-alt-shift-l                = 'focus --ignore-floating right'
 # Cycle through the tiled windows on this workspace.  Works even when a floating window is focused.
 ctrl-alt-shift-enter            = 'exec-and-forget aerospace_cycle_tiled.sh next'
 
-# Cycle through the floating windows on this workspace.  Works even when a tiled window is focused.
-cmd-ctrl-alt-shift-j            = 'exec-and-forget aerospace_cycle_floating.sh next'
-cmd-ctrl-alt-shift-k            = 'exec-and-forget aerospace_cycle_floating.sh prev'
-cmd-ctrl-alt-shift-i            = 'exec-and-forget aerospace_cycle_floating.sh next'
-cmd-ctrl-alt-shift-l            = 'exec-and-forget aerospace_cycle_floating.sh prev'
+# Swap tiled windows
+ctrl-alt-shift-left             = 'swap left'
+ctrl-alt-shift-down             = 'swap down'
+ctrl-alt-shift-up               = 'swap up'
+ctrl-alt-shift-right            = 'swap right'
 
-ctrl-alt-shift-left             = 'move left'
-ctrl-alt-shift-down             = 'move down'
-ctrl-alt-shift-up               = 'move up'
-ctrl-alt-shift-right            = 'move right'
+# Move tiled windows
+cmd-ctrl-alt-shift-j            = 'move left'
+cmd-ctrl-alt-shift-k            = 'move down'
+cmd-ctrl-alt-shift-i            = 'move up'
+cmd-ctrl-alt-shift-l            = 'move right'
 
 cmd-ctrl-alt-shift-left         = 'join-with left'
 cmd-ctrl-alt-shift-down         = 'join-with down'
@@ -146,11 +144,11 @@ ctrl-alt-shift-p                = 'workspace prev --wrap-around'
 cmd-ctrl-alt-shift-n            = 'move-node-to-workspace next --wrap-around --focus-follows-window'
 cmd-ctrl-alt-shift-p            = 'move-node-to-workspace prev --wrap-around --focus-follows-window'
 
-# Floating windows
-# Raise the tiled windows back over the floating ones, keeping focus where it is if it's on a tiled window
-ctrl-alt-shift-f                = 'exec-and-forget aerospace_floating_mode.sh exit'
-# Bring every floating window on this workspace to the front
-cmd-ctrl-alt-shift-f            = 'exec-and-forget aerospace_cycle_floating.sh all'
+# Bring every floating window on this workspace to the front and enter floating mode
+ctrl-alt-shift-f                = ['exec-and-forget aerospace_floating_mode.sh enter', 'mode floating']
+
+# See: https://nikitabobko.github.io/AeroSpace/commands#macos-native-fullscreen
+cmd-ctrl-alt-shift-f            = 'macos-native-fullscreen'
 
 # Toggle whether the focused window is sticky (follows you between workspaces on the main monitor)
 # Does not require a window to be floating, but unwanted resizes happen if window is tiled
@@ -318,6 +316,31 @@ down    = ['exec-and-forget aerospace_move_to_edge.py down', 'mode main']
 
 # Retile all windows on the current workspace so all windows are the same size (unless an odd number)
 t = ['''exec-and-forget  aerospace_retile_windows.py''', 'mode main']
+
+
+#######################################
+# Mode: Floating Windows
+#######################################
+# Entered with meh+f from main mode, which brings every floating window on the workspace to the front.
+# Leaving raises the tiled windows back over the floating ones and refocuses the tiled window you came from.
+[mode.floating.binding]
+# Cycle through the floating windows on this workspace
+ctrl-alt-shift-j        = 'exec-and-forget aerospace_cycle_floating.sh next'
+ctrl-alt-shift-k        = 'exec-and-forget aerospace_cycle_floating.sh prev'
+ctrl-alt-shift-i        = 'exec-and-forget aerospace_cycle_floating.sh next'
+ctrl-alt-shift-l        = 'exec-and-forget aerospace_cycle_floating.sh prev'
+
+# Send the floating windows to the back and go back to main mode
+ctrl-alt-shift-f        = ['exec-and-forget aerospace_floating_mode.sh exit', 'mode main']
+ctrl-alt-shift-enter    = ['exec-and-forget aerospace_floating_mode.sh exit', 'mode main']
+
+cmd-ctrl-alt-shift-f    = ['macos-native-fullscreen', 'mode main']
+
+# Toggle floating / tiling for a single window
+ctrl-alt-shift-comma    = 'layout floating tiling'
+
+# Show the apps open on the focused workspace in a notification (same as main mode)
+ctrl-alt-shift-slash    = 'exec-and-forget aerospace_list_workspace_apps.sh'
 
 
 #######################################
